@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DEPOT — Object Storage Console</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='8' width='24' height='18' rx='2' fill='%23FF5C1F'/%3E%3Crect x='4' y='8' width='24' height='5' fill='%230F1A22'/%3E%3Crect x='13' y='15' width='6' height='3' fill='%230F1A22'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<div class="app">
+
+  <aside class="rail" id="rail">
+    <div class="rail-brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" width="34" height="34">
+          <rect x="4" y="10" width="32" height="24" rx="2" fill="#FF5C1F"/>
+          <rect x="4" y="10" width="32" height="7" fill="#0F1A22"/>
+          <rect x="16" y="21" width="8" height="4" fill="#0F1A22"/>
+          <rect x="8" y="4" width="5" height="4" fill="#1E8F77"/>
+          <rect x="15" y="4" width="5" height="4" fill="#FFC940"/>
+          <rect x="22" y="4" width="5" height="4" fill="#E8EDE9" opacity=".35"/>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <span class="brand-name">DEPOT</span>
+        <span class="brand-sub">object storage · s3-style</span>
+      </div>
+    </div>
+
+    <div class="rail-section">
+      <div class="rail-label"><span>Local volume</span><span id="volumePct" class="mono">—</span></div>
+      <div class="meter"><div class="meter-fill" id="volumeFill" style="width:0%"></div></div>
+      <div class="rail-sub mono" id="volumeSub">scanning…</div>
+    </div>
+
+    <div class="rail-section grow">
+      <div class="rail-label"><span>Buckets</span><span id="bucketCount" class="mono">0</span></div>
+      <nav class="bucket-list" id="bucketList" aria-label="Buckets"></nav>
+      <button class="btn-newbucket" id="btnNewBucket">
+        <svg viewBox="0 0 16 16" width="13" height="13"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg>
+        New bucket
+      </button>
+    </div>
+
+    <div class="rail-foot mono">
+      <div class="foot-row"><span class="dot dot-ok" id="apiDot"></span><span id="apiState">connecting…</span></div>
+      <div class="foot-row keychip" id="keyChip" title="Set access key"><span class="key-ico">⚿</span><span id="keyLabel">no access key</span></div>
+      <div class="foot-hint">GET&nbsp;/:bucket/:key<br>PUT&nbsp;/:bucket/:key</div>
+    </div>
+  </aside>
+
+  <main class="stage" id="stage">
+
+    <header class="topbar">
+      <div class="crumbs mono" id="crumbs">
+        <span class="crumb crumb-root">depot</span>
+      </div>
+      <div class="topbar-actions">
+        <label class="searchbox" id="searchbox">
+          <svg viewBox="0 0 16 16" width="14" height="14"><circle cx="7" cy="7" r="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/></svg>
+          <input type="search" id="searchInput" placeholder="Filter objects…  ( / )" autocomplete="off" disabled>
+        </label>
+        <div class="viewswitch" role="group" aria-label="View mode">
+          <button class="vbtn active" id="btnGrid" title="Grid view" aria-pressed="true">
+            <svg viewBox="0 0 14 14" width="13" height="13"><rect x="1" y="1" width="5" height="5" fill="currentColor"/><rect x="8" y="1" width="5" height="5" fill="currentColor"/><rect x="1" y="8" width="5" height="5" fill="currentColor"/><rect x="8" y="8" width="5" height="5" fill="currentColor"/></svg>
+          </button>
+          <button class="vbtn" id="btnList" title="List view" aria-pressed="false">
+            <svg viewBox="0 0 14 14" width="13" height="13"><rect x="1" y="2" width="12" height="2" fill="currentColor"/><rect x="1" y="6" width="12" height="2" fill="currentColor"/><rect x="1" y="10" width="12" height="2" fill="currentColor"/></svg>
+          </button>
+          <button class="vbtn" id="btnSelect" title="Bulk select" aria-pressed="false">
+            <svg viewBox="0 0 14 14" width="13" height="13"><rect x="1.5" y="1.5" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4 7.2l2.2 2.2L10.5 5" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="square"/></svg>
+          </button>
+        </div>
+        <button class="vbtn theme-btn" id="btnTheme" title="Toggle theme" aria-label="Toggle theme">
+          <svg viewBox="0 0 14 14" width="14" height="14"><path d="M12.5 8.5A5.5 5.5 0 015.5 1.5a5.5 5.5 0 107 7z" fill="currentColor"/></svg>
+        </button>
+        <button class="btn-upload" id="btnUpload">
+          <svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 11V2M4.5 5.5L8 2l3.5 3.5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="square"/><path d="M2 11v3h12v-3" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="square"/></svg>
+          Upload
+        </button>
+        <input type="file" id="fileInput" multiple hidden>
+      </div>
+    </header>
+
+    <section class="masthead" id="masthead">
+      <div class="mast-left">
+        <h1 class="mast-title" id="mastTitle">Select a bucket</h1>
+        <div class="mast-stats mono" id="mastStats"></div>
+      </div>
+      <div class="mast-right">
+        <button class="policy-chip priv" id="policyChip" hidden>◌ PRIVATE</button>
+        <div class="mast-tag" id="mastTag" hidden>PREFIX</div>
+      </div>
+    </section>
+
+    <section class="content" id="content"></section>
+
+    <footer class="stage-foot mono" id="stageFoot"></footer>
+  </main>
+</div>
+
+<div class="dropveil" id="dropVeil" hidden>
+  <div class="dropveil-box">
+    <div class="dropveil-icon">
+      <svg viewBox="0 0 48 48" width="54" height="54"><path d="M24 34V8M14 17l10-9 10 9" stroke="#FF5C1F" stroke-width="3.4" fill="none" stroke-linecap="square"/><path d="M6 32v10h36V32" stroke="#0F1A22" stroke-width="3.4" fill="none" stroke-linecap="square"/></svg>
+    </div>
+    <div class="dropveil-title">Release to load cargo</div>
+    <div class="dropveil-sub mono" id="dropVeilSub">uploads land in the open folder</div>
+  </div>
+</div>
+
+<aside class="drawer" id="drawer" aria-hidden="true">
+  <div class="drawer-head">
+    <span class="drawer-kicker mono" id="drawerKicker">OBJECT</span>
+    <button class="drawer-close" id="drawerClose" aria-label="Close details">
+      <svg viewBox="0 0 14 14" width="13" height="13"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"/></svg>
+    </button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<div class="modal-veil" id="modalVeil" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-stripe" id="modalStripe"></div>
+    <h2 class="modal-title" id="modalTitle"></h2>
+    <p class="modal-text" id="modalText"></p>
+    <div class="modal-field" id="modalField" hidden>
+      <input type="text" id="modalInput" class="modal-input mono" spellcheck="false">
+      <div class="modal-hint mono" id="modalHint"></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-ghost" id="modalCancel">Cancel</button>
+      <button class="btn-solid" id="modalConfirm">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div class="selectbar" id="selectBar">
+  <span class="selectbar-count mono" id="selectCount">0 selected</span>
+  <button class="btn-solid danger sm" id="btnBulkDelete">Delete</button>
+  <button class="btn-ghost sm" id="btnSelectCancel">Cancel</button>
+</div>
+
+<div class="upload-tray" id="uploadTray" hidden>
+  <div class="tray-head mono"><span>UPLOAD QUEUE</span><span id="trayCount">0/0</span></div>
+  <div class="tray-items" id="trayItems"></div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>
